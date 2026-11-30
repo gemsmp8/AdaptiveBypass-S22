@@ -75,10 +75,8 @@ object Diagnostics {
             }.take(100).toList()
             if (safeNodes.isNotEmpty()) {
                 out.appendLine("\nRoot-readable candidate node values (read-only):")
-                safeNodes.forEach { path ->
-                    val result = runReadOnlyRoot("cat '$path'", 3000).take(300).replace('\n', ' ')
-                    out.appendLine("$path = ${result.ifBlank { "Unavailable" }}")
-                }
+                val readCommand = safeNodes.joinToString("; ") { path -> "printf '%s = ' '$path'; cat '$path' 2>/dev/null | head -c 300; echo" }
+                out.appendLine(runReadOnlyRoot(readCommand, 30000))
             }
         }
         if (!found) out.appendLine("No candidate values readable without elevated privileges")
@@ -96,9 +94,9 @@ object Diagnostics {
 
     private fun runReadOnlyRoot(command: String, timeoutMs: Long): String = try {
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
-        val output = p.inputStream.bufferedReader().use { it.readText() }
         if (!p.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) { p.destroyForcibly(); "Timed out" }
-        else if (p.exitValue() == 0) output.trim().take(20000) else "Unavailable (exit ${p.exitValue()})"
+        else if (p.exitValue() == 0) p.inputStream.bufferedReader().use { it.readText().trim().take(20000) }
+        else "Unavailable (exit ${p.exitValue()})"
     } catch (_: Exception) { "Unavailable (root not granted or command failed)" }
 
     private fun cpuFrequencies(): String {
