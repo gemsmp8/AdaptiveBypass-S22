@@ -86,13 +86,19 @@ object Diagnostics {
         return out.toString()
     }
 
-    private fun probeRoot(): String = try {
-        val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id -u"))
-        val done = p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
-        if (!done) { p.destroyForcibly(); return "Unavailable (root prompt timed out)" }
-        val value = p.inputStream.bufferedReader().readLine()
-        if (p.exitValue() == 0 && value == "0") "Available (temporary root)" else "Unavailable or not granted"
-    } catch (_: Exception) { "Unavailable or not granted" }
+    private fun probeRoot(): String {
+        return try {
+            val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id -u"))
+            val done = p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            if (!done) {
+                p.destroyForcibly()
+                "Unavailable (root prompt timed out)"
+            } else {
+                val value = p.inputStream.bufferedReader().readLine()
+                if (p.exitValue() == 0 && value == "0") "Available (temporary root)" else "Unavailable or not granted"
+            }
+        } catch (_: Exception) { "Unavailable or not granted" }
+    }
 
     private fun runReadOnlyRoot(command: String, timeoutMs: Long): String = try {
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
