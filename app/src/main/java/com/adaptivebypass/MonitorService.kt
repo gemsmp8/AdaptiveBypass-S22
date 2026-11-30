@@ -16,7 +16,7 @@ class MonitorService : Service() {
         val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "monitor") else @Suppress("DEPRECATION") Notification.Builder(this)
         startForeground(100, notification.setContentTitle("Adaptive Bypass")
             .setContentText("Monitoring only • hardware control unverified")
-            .setSmallIcon(android.R.drawable.stat_sys_data_usb).build())
+            .setSmallIcon(android.R.drawable.stat_sys_warning).build())
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
     override fun onDestroy() { UnverifiedPowerPathBackend().restore(); super.onDestroy() }

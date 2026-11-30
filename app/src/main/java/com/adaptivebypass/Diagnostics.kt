@@ -32,7 +32,7 @@ object Diagnostics {
         out.appendLine("Generated: ${java.time.Instant.now()}")
         out.appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
         out.appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        out.appendLine("Kernel: ${runCatching { File(\"/proc/version\").readText().trim() }.getOrDefault(\"Unavailable\")}")
+        out.appendLine("Kernel: ${runCatching { File("/proc/version").readText().trim() }.getOrDefault("Unavailable")}")
         out.appendLine("ABI: ${Build.SUPPORTED_ABIS.joinToString()}")
         out.appendLine("Root (id -u): ${probeRoot()}")
         out.appendLine("Battery percentage: $level")
@@ -88,8 +88,10 @@ object Diagnostics {
 
     private fun probeRoot(): String = try {
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id -u"))
-        val value = p.inputStream.bufferedReader().readLine(); val done = p.waitFor()
-        if (done == 0 && value == "0") "Available (temporary root)" else "Unavailable or not granted"
+        val done = p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+        if (!done) { p.destroyForcibly(); return "Unavailable (root prompt timed out)" }
+        val value = p.inputStream.bufferedReader().readLine()
+        if (p.exitValue() == 0 && value == "0") "Available (temporary root)" else "Unavailable or not granted"
     } catch (_: Exception) { "Unavailable or not granted" }
 
     private fun runReadOnlyRoot(command: String, timeoutMs: Long): String = try {
